@@ -15,10 +15,13 @@
     :serial t
     :components
     ((:file "packages")
-     (:file "util")          ; byte/bit readers, little-endian ints
+     (:file "util")          ; byte reader, little-endian ints
+     (:file "bitstream")     ; forward (LSB) + reverse (zstd backward) bit readers
      (:file "xxhash")        ; xxhash64 (content checksum)
-     (:file "frame")         ; frame header + block iteration
-     (:file "block")         ; raw / RLE blocks (+ compressed dispatch, filled in later)
+     (:file "frame")         ; frame header parsing
+     (:file "fse")           ; Finite State Entropy (tANS) tables + decode
+     (:file "huffman")       ; Huffman tree description + coded-stream decode
+     (:file "block")         ; blocks: raw/RLE + compressed (literals + sequences + execution)
      (:file "decode"))))     ; top-level decompress entry
   :in-order-to ((test-op (test-op "zstd-pure/test"))))
 
