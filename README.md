@@ -9,26 +9,37 @@ only zstd option is [`cl-zstd`](https://github.com/glv2/cl-zstd) — **C binding
 to libzstd**. This is the pure-Lisp one: clean-room, dependency-free, and
 **differential-tested byte-for-byte against libzstd** (via `python zstandard`).
 
-## Status
+## Status — complete decompressor ✅
 
-- **Frame layer** ✅ — magic, frame header (descriptor / window / content size /
-  dictionary id / checksum), skippable frames, multi-frame streams.
-- **Blocks** ✅ raw + RLE; ⏳ compressed (Huffman + FSE) next.
-- **XXH64** ✅ — content-checksum verification (known-answer tested).
-- **Compressed blocks** ⏳ — Huffman literals, FSE/tANS sequences, LZ77 execution.
+Decodes the full Zstandard format: frame header (window / content size /
+dictionary id / checksum), skippable + multi-frame streams; **raw, RLE, and
+compressed blocks**; **Huffman** literals (direct & FSE-compressed weights,
+1- and 4-stream); **FSE/tANS** sequences (predefined / RLE / FSE / repeat tables);
+**LZ77** execution with repeat offsets; and **XXH64** content-checksum verification.
+
+**Differential-tested byte-for-byte against libzstd** (`python zstandard`):
+110 cases from empty to ~6 MB, levels 1–22, with/without checksum, exercising
+4-stream Huffman, multi-block streams, and RLE/structured/random/text — all decode
+identically. The FSE table build also matches the format spec's Appendix A
+reference tables exactly.
+
+Not yet: dictionaries, and a compressor (this is a decoder).
 
 ## Layout
 
 ```
 src/
-  util     byte reader (little-endian)
-  xxhash   XXH64 content checksum
-  frame    frame header parsing
-  block    block iteration + raw/RLE (+ compressed dispatch)
-  decode   top-level frame loop + checksum/size verification
+  util       byte reader (little-endian)
+  bitstream  forward (LSB) + reverse (zstd backward) bit readers
+  xxhash     XXH64 content checksum
+  frame      frame header parsing
+  fse        Finite State Entropy (tANS): distribution decode, table build, states
+  huffman    Huffman tree description + 1-/4-stream coded decode
+  block      raw/RLE + compressed block (literals + sequences + LZ77 execution)
+  decode     top-level frame loop + checksum/size verification
 inspect/
-  vectors/        libzstd-produced .zst + original .raw test vectors
-  offline-test.lisp  the gate
+  vectors/           libzstd-produced .zst + original .raw test vectors
+  offline-test.lisp  the gate (auto-discovers vectors)
   run-all.sh
 ```
 

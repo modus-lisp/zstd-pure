@@ -5,12 +5,12 @@
   (:export
    #:octets #:make-octets #:to-octets
    ;; byte reader (little-endian)
-   #:reader #:make-reader #:reader-pos #:reader-end #:r-u8 #:r-bytes
+   #:reader #:make-reader #:reader-bytes #:reader-pos #:reader-end #:r-u8 #:r-bytes
    #:r-u16 #:r-u24 #:r-u32 #:r-uint #:r-remaining #:r-eof-p
    ;; forward (LSB-first) bit reader — FSE distribution headers
    #:fbitr #:make-fbitr #:f-read #:f-consumed-bytes
    ;; reverse (zstd backward) bit reader — FSE/Huffman bitstreams
-   #:rbitr #:make-rbitr #:r-read #:r-total-left))
+   #:rbitr #:make-rbitr #:r-read #:r-peek #:r-consume #:r-total-left))
 
 (defpackage #:zstd-pure.xxhash
   (:use #:cl)

@@ -5,8 +5,9 @@
 (defun decode-one-frame (r out)
   "Decode a single zstd frame (magic already consumed) into OUT."
   (let ((hdr (parse-frame-header r))
-        (start (fill-pointer out)))
-    (loop until (decode-block r out))
+        (start (fill-pointer out))
+        (ds (make-dstate)))
+    (loop until (decode-block r out ds))
     (let ((produced (- (fill-pointer out) start)))
       (when (and (frame-header-content-size hdr)
                  (/= (frame-header-content-size hdr) produced))

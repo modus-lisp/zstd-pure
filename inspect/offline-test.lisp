@@ -35,16 +35,17 @@
   (ok "xxh64 test"   (= (xxh:xxh64 (str-octets "test")) #x4fdcca5ddb678139)))
 
 (defun test-vectors ()
+  "Decode every committed .zst vector and compare to its .raw original
+(byte-for-byte).  The .raw name is the prefix before the first dot."
   (format t "~%decode vs libzstd vectors:~%")
-  (let ((dir (vectors-dir)))
-    (dolist (name '("empty" "tiny" "text" "repeat" "random" "lorem"))
-      (let ((raw (slurp (merge-pathnames (format nil "~a.raw" name) dir))))
-        (when raw
-          (dolist (lvl '(1 3 19))
-            (let ((zst (slurp (merge-pathnames (format nil "~a.l~d.zst" name lvl) dir))))
-              (when zst
-                (ok (format nil "~a.l~d (~d B)" name lvl (length raw))
-                    (ignore-errors (equalp (z:decompress zst) raw)))))))))))
+  (dolist (zf (sort (directory (merge-pathnames "*.zst" (vectors-dir)))
+                    #'string< :key #'namestring))
+    (let* ((nm (pathname-name zf))                       ; e.g. "text.l3"
+           (base (subseq nm 0 (position #\. nm)))
+           (raw (slurp (merge-pathnames (format nil "~a.raw" base) (vectors-dir)))))
+      (when raw
+        (ok (format nil "~a (~d B)" nm (length raw))
+            (ignore-errors (equalp (z:decompress (slurp zf)) raw)))))))
 
 (defun run ()
   (setf *pass* 0 *fail* 0)
