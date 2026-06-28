@@ -24,7 +24,7 @@
         (read-sequence b s) b))))
 
 (defun vectors-dir ()
-  (merge-pathnames "vectors/" (or *load-truename* *compile-file-truename*)))
+  (asdf:system-relative-pathname "zstd-pure" "inspect/vectors/"))
 
 (defun str-octets (s) (map '(simple-array (unsigned-byte 8) (*)) #'char-code s))
 
