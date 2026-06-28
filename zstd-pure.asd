@@ -22,6 +22,9 @@
      (:file "fse")           ; Finite State Entropy (tANS) tables + decode
      (:file "huffman")       ; Huffman tree description + coded-stream decode
      (:file "block")         ; blocks: raw/RLE + compressed (literals + sequences + execution)
+     (:file "bitwrite")      ; encoder bit writer (BIT_CStream)
+     (:file "fse-encode")    ; FSE encoding tables + encode state machine
+     (:file "compress")      ; the compressor (LZ77 + FSE-coded sequences)
      (:file "decode"))))     ; top-level decompress entry
   :in-order-to ((test-op (test-op "zstd-pure/test"))))
 

@@ -23,6 +23,7 @@
                     (#:xxh #:zstd-pure.xxhash))
   (:export
    #:decompress #:decompress-frame
+   #:compress
    #:zstd-error
    ;; introspection
    #:frame-header #:parse-frame-header

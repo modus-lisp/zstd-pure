@@ -1,6 +1,6 @@
 # zstd-pure
 
-A from-scratch **Zstandard decompressor in pure Common Lisp** — no FFI, no
+A from-scratch **Zstandard codec in pure Common Lisp** — no FFI, no
 libzstd. It reads `.zst` frames and the streams every modern system sends:
 HTTP `Content-Encoding: zstd`, `.tar.zst` archives, package managers, databases.
 
@@ -23,7 +23,16 @@ compressed blocks**; **Huffman** literals (direct & FSE-compressed weights,
 identically. The FSE table build also matches the format spec's Appendix A
 reference tables exactly.
 
-Not yet: dictionaries, and a compressor (this is a decoder).
+**Compressor** ✅ — `zstd-pure:compress` produces valid zstd frames: a greedy
+LZ77 match finder yields sequences with raw literals, FSE-coded with the
+predefined tables (plus an FSE *encoder*, the reverse bit writer, and raw/RLE
+fallback for incompressible blocks); optional XXH64 checksum. It's correctness-
+and interop-first, not a ratio champion. Verified: **150 fuzz cases** (random
+sizes incl. block boundaries, checksums) all round-trip through *both* this
+library and libzstd.
+
+Not yet: dictionaries, and entropy-coded literals / repeat-offset matching in the
+compressor (would improve ratio).
 
 ## Layout
 

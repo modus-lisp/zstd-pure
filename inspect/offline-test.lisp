@@ -47,11 +47,27 @@
         (ok (format nil "~a (~d B)" nm (length raw))
             (ignore-errors (equalp (z:decompress (slurp zf)) raw)))))))
 
+(defun test-compress ()
+  "Round-trip: our compressor's output must decode back to the original."
+  (format t "~%compress -> decompress round-trip:~%")
+  (flet ((rt (label data)
+           (ok (format nil "~a (~d B)" label (length data))
+               (ignore-errors (equalp (z:decompress (z:compress data)) data)))))
+    (rt "empty" (str-octets ""))
+    (rt "tiny" (str-octets "hi"))
+    (rt "text" (str-octets (with-output-to-string (s) (dotimes (i 100) (write-string "the quick brown fox. " s)))))
+    (rt "repeat" (make-array 5000 :element-type '(unsigned-byte 8) :initial-element 65))
+    (let ((v (make-array 70000 :element-type '(unsigned-byte 8))))   ; multi-block, mixed
+      (dotimes (i 70000) (setf (aref v i) (if (< (mod i 7) 5) 97 (mod i 256))))
+      (rt "mixed-70k" v))
+    (rt "checksum" (str-octets "checksummed content here, repeated. "))))
+
 (defun run ()
   (setf *pass* 0 *fail* 0)
   (format t "~&=== zstd-pure offline gate ===~%")
   (test-xxh64)
   (test-vectors)
+  (test-compress)
   (format t "~%=== ~d passed, ~d failed ===~%" *pass* *fail*)
   (when (plusp *fail*) (error "zstd-pure: ~d failures" *fail*))
   t)
