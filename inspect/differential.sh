@@ -19,7 +19,7 @@ for n,data in cases.items():
               z.ZstdCompressor(level=lvl,write_checksum=bool(ck),write_content_size=True).compress(data))
 PY
 export CL_SOURCE_REGISTRY="(:source-registry (:tree \"$here\") :inherit-configuration)"
-sbcl --non-interactive \
+"${LISP:-sbcl}" --non-interactive \
   --eval '(handler-bind ((warning (function muffle-warning))) (asdf:load-system "zstd-pure"))' \
   --eval "(in-package :zstd-pure)" \
   --eval "(flet ((rd (f) (with-open-file (s f :element-type (quote (unsigned-byte 8))) (let ((b (make-array (file-length s) :element-type (quote (unsigned-byte 8))))) (read-sequence b s) b)))) (let ((p 0) (fl 0)) (dolist (zf (directory \"$tmp/*.zst\")) (let ((raw (rd (merge-pathnames (concatenate (quote string) (subseq (pathname-name zf) 0 (position #\. (pathname-name zf))) \".raw\") zf)))) (handler-case (if (equalp (decompress (rd zf)) raw) (incf p) (progn (incf fl) (format t \"MISMATCH ~a~%\" (file-namestring zf)))) (error (e) (incf fl) (format t \"ERROR ~a ~a~%\" (file-namestring zf) e))))) (format t \"~%differential vs libzstd: ~d passed, ~d failed~%\" p fl) (uiop:quit (if (zerop fl) 0 1))))"

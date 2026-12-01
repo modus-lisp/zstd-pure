@@ -3,7 +3,7 @@
 ;;;; Vectors under inspect/vectors/ were produced by libzstd (python zstandard);
 ;;;; <name>.raw is the original, <name>.lN.zst the level-N frame.  Decoding each
 ;;;; .zst must reproduce its .raw byte-for-byte.  XXH64 is checked against known
-;;;; answers.  Run: sbcl --eval '(asdf:test-system "zstd-pure")'
+;;;; answers.  Run: bin/test, or in an image (asdf:test-system "zstd-pure")
 
 (defpackage #:zstd-pure.test
   (:use #:cl)

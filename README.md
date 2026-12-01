@@ -49,7 +49,9 @@ src/
 inspect/
   vectors/           libzstd-produced .zst + original .raw test vectors
   offline-test.lisp  the gate (auto-discovers vectors)
-  run-all.sh
+  differential.sh    fresh inputs through libzstd, decoded here (needs python3 + zstandard)
+bin/
+  test               the offline gate
 ```
 
 ## Use
@@ -57,8 +59,24 @@ inspect/
 ```lisp
 (asdf:load-system "zstd-pure")
 (zstd-pure:decompress  <octets of a .zst stream>)   ; => octets
+(zstd-pure:compress    <octets>)                     ; => octets of a .zst frame
 ```
+
+zstd-pure is a library; it has no command of its own.
+
+## Tests
+
+```sh
+bin/test                   # offline, a second or two
+inspect/differential.sh    # by hand: needs python3 + zstandard
+```
+
+`bin/test` runs `(asdf:test-system "zstd-pure")`: every committed libzstd vector decoded
+byte-for-byte, XXH64 known answers, and compress → decompress round trips. It is a Lisp
+file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
+`inspect/differential.sh` generates fresh inputs at levels 1–22 with libzstd and checks
+each decodes identically here; it stays out of `bin/test` because it needs Python.
 
 ## License
 
-MIT.
+MIT; see `LICENSE`.

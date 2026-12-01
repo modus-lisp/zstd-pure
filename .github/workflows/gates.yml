@@ -1,18 +1,31 @@
 name: gates
 on: [push, pull_request]
 
-# ONE PLATFORM ON PURPOSE.  This is portable Common Lisp with no FFI and no platform
-# calls, so a second runner would re-prove the same arithmetic on a different kernel.
-# The repos that genuinely differ per platform (glass-sdl, kiln) say so in their own
-# workflows; this one does not.
+# ONE PLATFORM ON PURPOSE — portable Common Lisp, no FFI, no platform calls.  The
+# repos that genuinely differ per platform say so in their own workflows.
 jobs:
   gates:
     runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
     steps:
       - uses: actions/checkout@v4
         with:
+          path: zstd-pure
           submodules: recursive
+
       - name: Install SBCL
         run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl
-      - name: Gate suite
-        run: sh inspect/run-all.sh
+
+      # NO SIBLINGS, NO QUICKLISP: zstd-pure depends on nothing.  If a dependency ever
+      # joins the .asd, add cl-nostr's sibling checkouts or retried Quicklisp step here;
+      # the failure otherwise is "Component X not found".
+      #
+      # zstd-pure is a library with no command of its own, so bin/test is the whole gate.
+      # inspect/differential.sh needs python3 + zstandard and is run by hand.
+      - name: Tests
+        working-directory: zstd-pure
+        run: bin/test
