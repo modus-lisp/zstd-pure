@@ -31,6 +31,15 @@ and interop-first, not a ratio champion. Verified: **150 fuzz cases** (random
 sizes incl. block boundaries, checksums) all round-trip through *both* this
 library and libzstd.
 
+**Streaming compressor** ✅ — for a response that is sent in parts, such as
+HTTP chunked or server-sent events. `make-stream-encoder` starts one frame;
+each `compress-flush` returns blocks that decode at once, so a reader sees
+every part as soon as it is sent. Matches reach back into earlier parts, up
+to the window you choose (`:window-log`, default 15, a 32 KiB window), so
+repeated content across parts costs a few bytes. `compress-finish` ends the
+frame. Verified: each prefix of flushes decodes here and under libzstd (the
+`zstd` CLI), at windows 2^10 and 2^15.
+
 Not yet: dictionaries, and entropy-coded literals / repeat-offset matching in the
 compressor (would improve ratio).
 
@@ -46,6 +55,7 @@ src/
   huffman    Huffman tree description + 1-/4-stream coded decode
   block      raw/RLE + compressed block (literals + sequences + LZ77 execution)
   decode     top-level frame loop + checksum/size verification
+  stream     streaming compressor: one frame, flushed on demand
 inspect/
   vectors/           libzstd-produced .zst + original .raw test vectors
   offline-test.lisp  the gate (auto-discovers vectors)
@@ -60,6 +70,12 @@ bin/
 (asdf:load-system "zstd-pure")
 (zstd-pure:decompress  <octets of a .zst stream>)   ; => octets
 (zstd-pure:compress    <octets>)                     ; => octets of a .zst frame
+
+;; streaming: send each part as it is ready
+(let ((enc (zstd-pure:make-stream-encoder :window-log 15)))
+  (send (zstd-pure:compress-flush enc part-1))       ; frame header + blocks
+  (send (zstd-pure:compress-flush enc part-2))       ; blocks
+  (send (zstd-pure:compress-finish enc)))            ; the last block
 ```
 
 zstd-pure is a library; it has no command of its own.
@@ -72,7 +88,8 @@ inspect/differential.sh    # by hand: needs python3 + zstandard
 ```
 
 `bin/test` runs `(asdf:test-system "zstd-pure")`: every committed libzstd vector decoded
-byte-for-byte, XXH64 known answers, and compress → decompress round trips. It is a Lisp
+byte-for-byte, XXH64 known answers, compress → decompress round trips, and the stream
+encoder (each prefix of flushes decodes). It is a Lisp
 file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
 `inspect/differential.sh` generates fresh inputs at levels 1–22 with libzstd and checks
 each decodes identically here; it stays out of `bin/test` because it needs Python.

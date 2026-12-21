@@ -24,6 +24,8 @@
   (:export
    #:decompress #:decompress-frame
    #:compress
+   ;; streaming compression, flushed on demand
+   #:stream-encoder #:make-stream-encoder #:compress-flush #:compress-finish
    #:zstd-error
    ;; introspection
    #:frame-header #:parse-frame-header

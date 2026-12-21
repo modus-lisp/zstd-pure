@@ -25,6 +25,7 @@
      (:file "bitwrite")      ; encoder bit writer (BIT_CStream)
      (:file "fse-encode")    ; FSE encoding tables + encode state machine
      (:file "compress")      ; the compressor (LZ77 + FSE-coded sequences)
+     (:file "stream")        ; streaming compressor with per-call flush
      (:file "decode"))))     ; top-level decompress entry
   :in-order-to ((test-op (test-op "zstd-pure/test"))))
 
